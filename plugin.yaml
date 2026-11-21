@@ -1,0 +1,50 @@
+name: emperor-claw
+version: 0.39.0
+description: Hermes plugin that lets Hermes agents read and write Emperor Claw control-plane state.
+author: Jose Zuniga
+kind: standalone
+requires_env:
+  - name: EMPEROR_CLAW_API_TOKEN
+    secret: true
+  - name: EMPEROR_CLAW_API_URL
+    secret: false
+provides_tools:
+  - emperor_health
+  - emperor_request
+  - emperor_list_projects
+  - emperor_create_project
+  - emperor_list_tasks
+  - emperor_get_task_overview
+  - emperor_list_threads
+  - emperor_get_thread_messages
+  - emperor_download_attachment
+  - emperor_create_folder
+  - emperor_list_folder_contents
+  - emperor_upload_artifact
+  - emperor_upload_artifacts
+  - emperor_replace_artifact
+  - emperor_verify_artifact
+  - emperor_add_task_note
+  - emperor_send_message
+  - emperor_list_objectives
+  - emperor_update_objective
+  - emperor_request_approval
+  - emperor_check_action
+  - emperor_list_pending_approvals
+  - emperor_decide_approval
+  - emperor_remember
+  - emperor_list_groups
+  - emperor_create_group
+  - emperor_add_group_members
+  - emperor_remove_group_member
+  - emperor_create_agent
+  - emperor_get_manual
+  - emperor_get_knowledge_note
+  - emperor_search_knowledge
+  - emperor_list_knowledge_folders
+  - emperor_list_views
+  - emperor_get_view
+  - emperor_create_view
+  - emperor_update_view
+  - emperor_update_panel
+  - emperor_archive_view
