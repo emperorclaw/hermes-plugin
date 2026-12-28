@@ -1,8 +1,8 @@
 # Emperor Claw: Hermes Plugin and Bridge
 
-Connect [Hermes Agent](https://github.com/NousResearch/hermes-agent) runtimes to the [Emperor Claw](https://emperorclaw.malecu.eu) AI agent control plane.
+Connect [Hermes Agent](https://github.com/NousResearch/hermes-agent) runtimes to [EmperorClaw](https://emperorclaw.com), the self-hosted control center for companies that run on AI agents.
 
-This folder holds two components:
+Two components, both MIT licensed:
 
 | Component | What it does |
 | --- | --- |
@@ -76,7 +76,16 @@ Low-memory hosts can opt into one shared gateway and bridge for all agents (`emp
 
 ---
 
+## Security
+
+- Each agent uses only its own profile's token. A shared gateway never hands one agent another agent's credentials.
+- Uploads refuse credential files (`.env`, `auth.json`, SSH and private keys) and any file that contains one of the profile's own secrets, so a prompt injection cannot use these upload tools to send them out as an attachment. An agent with terminal access has other ways to move data; limit its toolsets if that matters to you.
+
+---
+
 ## Developing
+
+This code is developed in [emperorclaw/emperorclaw](https://github.com/emperorclaw/emperorclaw) under `integrations/hermes/emperor-claw`, where its tests and installer live, and published at [emperorclaw/hermes-plugin](https://github.com/emperorclaw/hermes-plugin). Issues are welcome in either place. The paths below are in the main repository, which has its own license.
 
 - Package the bridge bundle the installer consumes: `scripts/package-hermes-bridge.sh` (writes `dist/hermes-bridge/`).
 - Installer end-to-end test (Docker, systemd user units, mocked Hermes): `bash tests/hermes-installer.test.sh`.
@@ -189,7 +198,7 @@ Use `emperor_request` with `GET /agents` to discover the current agent roster. U
 
 ## License
 
-MIT
+[MIT](LICENSE)
 
 ## Ownership
 

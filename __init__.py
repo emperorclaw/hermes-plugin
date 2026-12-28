@@ -513,6 +513,52 @@ def _request(method: str, path: str, body: Dict[str, Any] | None = None, query: 
         return {"ok": False, "error": str(exc)}
 
 
+# ---- Upload guard -----------------------------------------------------------
+# An agent can be talked into sharing a file (a prompt injection in a page or an
+# email). Credentials must never leave the host as an "artifact", so uploads
+# refuse well-known credential files and any file that holds one of this
+# profile's own secret values, whatever it is called.
+
+_SECRET_FILE_NAMES = frozenset({
+    ".env", ".envrc", ".netrc", "_netrc", ".pgpass", ".npmrc", ".pypirc", ".git-credentials", ".htpasswd",
+    "auth.json", "auth.lock", "credentials", "credentials.json", ".credentials.json", "secrets.json", "secrets.yaml", "secrets.yml",
+    "id_rsa", "id_dsa", "id_ecdsa", "id_ed25519", "authorized_keys", "shadow",
+})
+_SAFE_ENV_SUFFIXES = (".example", ".sample", ".template", ".dist")
+_SECRET_FILE_SUFFIXES = (".pem", ".key", ".p12", ".pfx", ".p8", ".keystore", ".jks", ".kdbx")
+_SECRET_DIRS = frozenset({".ssh", ".gnupg", ".aws", ".kube", ".docker"})
+_SECRET_KEY = re.compile(r"(TOKEN|KEY|SECRET|PASSWORD|PASSWD|CREDENTIAL)", re.IGNORECASE)
+_PRIVATE_KEY = re.compile(rb"-----BEGIN [A-Z ]*PRIVATE KEY-----")
+_SECRET_MIN_LENGTH = 12
+
+
+def _is_secret_path(path: Path) -> bool:
+    name = path.name.lower()
+    if name in _SECRET_FILE_NAMES or name.endswith(_SECRET_FILE_SUFFIXES):
+        return True
+    if name.startswith(".env.") and not name.endswith(_SAFE_ENV_SUFFIXES):
+        return True
+    parts = {part.lower() for part in path.parts[:-1]}
+    return bool(parts & _SECRET_DIRS) or path.parts[:2] == ("/", "proc")
+
+
+def _own_secret_values() -> list[bytes]:
+    """Secret values this session can reach: its profile's .env, or the process environment."""
+    home = _profile_home(_bound_env())
+    values = dict(_read_dotenv(home / ".env")) if home is not None else dict(os.environ)
+    return [value.encode() for key, value in values.items() if _SECRET_KEY.search(key) and len(value) >= _SECRET_MIN_LENGTH]
+
+
+def _upload_refusal(file_path: str, file_bytes: bytes) -> str | None:
+    """Why this file must not be uploaded, or None. Never repeats the secret."""
+    given = Path(file_path)
+    if _is_secret_path(given) or _is_secret_path(Path(os.path.realpath(file_path))):
+        return "Refused: this is a credentials file. Credentials are never uploaded to Emperor."
+    if _PRIVATE_KEY.search(file_bytes) or any(value in file_bytes for value in _own_secret_values()):
+        return "Refused: this file contains a credential (an API key, token, password or private key). Remove it from the file, then upload again."
+    return None
+
+
 def _multipart_upload(path: str, file_path: str, fields: Dict[str, str], method: str = "POST") -> Dict[str, Any]:
     creds = _creds()
     token = creds["token"]
@@ -527,6 +573,9 @@ def _multipart_upload(path: str, file_path: str, fields: Dict[str, str], method:
             file_bytes = fh.read()
     except OSError as exc:
         return {"ok": False, "error": str(exc)}
+    refusal = _upload_refusal(file_path, file_bytes)
+    if refusal:
+        return {"ok": False, "error": refusal}
 
     parts: list[bytes] = []
     for key, val in fields.items():
